@@ -75,8 +75,8 @@ window.ITS_SYNC=()=>{wait=0;push(0)};
 // ---- signing in
 let ready;const gate=new Promise(y=>ready=y);
 const wipe=()=>{for(const k of['itso-copy','itso-undo','itso-team','itso-uid'])ls.del(k);try{for(const k of Object.keys(localStorage))if(k.startsWith('itso-out:'))ls.del(k)}catch{}};
-const enter=id=>{const old=ls.get('itso-uid');if(old&&old!==id){wipe();ls.set('itso-uid',id);location.reload();return}uid=id;ls.set('itso-uid',id);$('login').hidden=true;try{const t=JSON.parse(ls.get('itso-team')||'[]');team=new Map(t.map(m=>[m.user_id,m]));st.team=t;st.me=team.get(id)}catch{}ready(id);listen();push(0)};
-const ask=()=>{$('login').hidden=false};
+const enter=id=>{const old=ls.get('itso-uid');if(old&&old!==id){wipe();ls.set('itso-uid',id);location.reload();return}uid=id;ls.set('itso-uid',id);$('login').hidden=true;window.dispatchEvent(new Event('its-login'));try{const t=JSON.parse(ls.get('itso-team')||'[]');team=new Map(t.map(m=>[m.user_id,m]));st.team=t;st.me=team.get(id)}catch{}ready(id);listen();push(0)};
+const ask=()=>{$('login').hidden=false;window.dispatchEvent(new Event('its-login'))};
 window.ITS_ASK=ask;
 document.addEventListener('DOMContentLoaded',async()=>{
 $('lf').addEventListener('submit',async e=>{e.preventDefault();e.stopPropagation();const b=$('lb');b.disabled=true;$('le').textContent='Signing in…';try{const{data,error}=await sb.auth.signInWithPassword({email:$('lm').value.trim(),password:$('lp').value});
