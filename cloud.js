@@ -60,7 +60,7 @@ const pull=async()=>{for(;;){const cur=await run('readonly',(s,g)=>g('meta','cur
 const send=async id=>{for(let n=0;n<6;n++){const[d,b]=await run('readonly',async(s,g)=>[await g('docs',id),await g('base',id)]);const kind=d?.kind||b?.kind;if(!kind||(!d&&(!b||b.deleted)))return run('readwrite',async(s,g)=>{if(!await g('docs',id))s('dirty').delete(id)});
 const body=d?(({id:_,...o})=>o)(strip(d)):{};const{data:r,error}=await sb.rpc('save_doc',{p_id:id,p_kind:kind,p_data:body,p_base:b?.rev||0,p_deleted:!d});bad(error);
 if(r.ok)return run('readwrite',async(s,g)=>{const now=await g('docs',id);s('base').put({rev:r.rev,data:d?body:b?.data,deleted:!d,kind},id);if(d?now&&same(strip(now),strip(d)):!now)s('dirty').delete(id)});
-await take({scope:['job','part','tpl'].includes(kind)?'team':uid,id,kind,data:r.data,deleted:r.deleted,rev:r.rev,updated_by:r.by});if(!await run('readonly',(s,g)=>g('dirty',id)))return}};
+await take({scope:['job','part','tpl','client','off'].includes(kind)?'team':uid,id,kind,data:r.data,deleted:r.deleted,rev:r.rev,updated_by:r.by});if(!await run('readonly',(s,g)=>g('dirty',id)))return}};
 const crew=async()=>{const{data,error}=await sb.from('members').select('user_id,name,role,active');bad(error);if(!data.some(m=>m.user_id===uid)){st.problem='nomember';throw{stop:true}}team=new Map(data.map(m=>[m.user_id,m]));ls.set('itso-team',JSON.stringify(data));st.team=data;st.me=team.get(uid)};
 let told=0;const sync=async()=>{clearTimeout(pt);if(!uid)return;if(busy){again=true;return}busy=true;
 try{const{data:{session}}=await sb.auth.getSession();if(!session){if(navigator.onLine&&!ls.get('itso-auth'))st.problem='signin';throw{stop:true}}if(session.user.id!==uid)throw{stop:true};
