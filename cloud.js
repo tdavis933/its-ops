@@ -86,6 +86,7 @@ $('le').textContent='';told=0;st.problem='';enter(data.user.id)}finally{b.disabl
 const known=ls.get('itso-uid');if(known){enter(known);if(!ls.get('itso-auth'))ask()}else ask()});
 window.ITS_OUT=async()=>{let n=0;try{n=(await run('readonly',s=>all(s('dirty'),true))).length}catch{}if(!confirm(n?`${n} change${n>1?'s have':' has'} not uploaded yet and will be lost. Sign out anyway?`:'Sign out? This clears the jobs saved on this device. They stay in the shared account.'))return;const id=uid;uid='';cb=null;await sb.auth.signOut({scope:'local'}).catch(()=>{});try{(await dbp)?.close()}catch{}ls.del('itso-auth');wipe();for(const d of['its-ops-'+id,'itso-files'])await new Promise(y=>{const q=indexedDB.deleteDatabase(d);q.onsuccess=q.onerror=q.onblocked=y});location.reload()};
 window.ITS_PAYROLL=async body=>{const{data,error}=await sb.functions.invoke('payroll-report',{body});if(!error)return data;let m='';try{m=(await error.context.json()).error}catch{}return{error:m||(navigator.onLine?'Could not make the report. Try again in a minute.':'You need service to see the payroll report.')}};
+window.ITS_STATUS=async()=>{const{data,error}=await sb.rpc('report_status');return error?null:data};
 window.ITS_PASS=async p=>{const{error}=await sb.auth.updateUser({password:p});return error?error.message:''};
 // ---- what the app asks for
 const files=sb.storage.from('files');
