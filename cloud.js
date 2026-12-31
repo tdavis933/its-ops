@@ -22,7 +22,7 @@ if(!p&&(m.status!==undefined)){const pick=d=>SLOT.map(k=>d?.[k]??null);const[x,y
 for(const k of ks){if(k==='u')continue;const v=slot&&SLOT.includes(k)?slot[k]:val(b?.[k],m[k],t[k],cl,p+k);if(v!==undefined)o[k]=v}return o};
 const NAMES={client:'client name',type:'type',sys:'system',phone:'phone',address:'address',ask:'what they asked for',open:'still open',name:'part',job:'job'};
 const when=d=>d.status==='scheduled'?`${d.date} ${d.time||'any time'}`:d.status,say=v=>v===undefined||v===null||v===''?'(blank)':typeof v==='object'?'(details)':String(v);
-const note=(cl,who)=>cl.map(([p,t,m])=>p==='slot'?`Schedule: ${who} had "${when(t)}". Kept "${when(m)}".`:`${(NAMES[p]||p.replace(/^f\.v\./,'').replace(/^f\.c\./,'checklist ')).replace(/^./,c=>c.toUpperCase())}: ${who} had "${say(t)}". Kept "${say(m)}".`);
+const note=(cl,who)=>cl.map(([p,t,m])=>p==='slot'?`Schedule: ${who} had "${when(t)}". Kept "${when(m)}".`:`${(NAMES[p]||p.replace(/^f\.v\./,'').replace(/^f\.c\./,'checklist ').replace(/^f\.no\..*/,'reason for a No on the checklist')).replace(/^./,c=>c.toUpperCase())}: ${who} had "${say(t)}". Kept "${say(m)}".`);
 const today=()=>{const d=new Date(),P=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+P(d.getMonth()+1)+'-'+P(d.getDate())};
 const merge=(b,m,t,by)=>{const cl=[],o=mobj(strip(b)||{},strip(m),strip(t),cl);const real=cl.filter(c=>!/^f\.c\./.test(c[0]));if(real.length){const l=note(real,by);if(o.kind==='job'&&Array.isArray(o.log))o.log=[...o.log,{d:today(),t:'Two people changed this at the same time.\n'+l.join('\n')}];tell('You and '+by+' changed the same thing. Your version was kept'+(o.kind==='job'?', and theirs is in the job history.':'.'))}return o};
 window.ITS_MERGE=merge;
