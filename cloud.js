@@ -49,14 +49,14 @@ let busy=false,again=false,wait=0;
 const who=i=>team.get(i)?.name||'someone else';
 const bad=e=>{if(!e)return;throw e};
 const take=async(r)=>run('readwrite',async(s,g)=>{ // fold one row from the database into this device's copy
-if(r.scope!=='team'&&r.scope!==uid){if(r.kind!=='punch')return;const id='crew-'+r.id;if(r.deleted)s('docs').delete(id);else s('docs').put({...r.data,id,kind:'crew',who:r.scope,u:tock()},id);return}
+if(r.scope!=='team'&&r.scope!==uid){if(r.kind!=='punch'&&r.kind!=='miles')return;const mi=r.kind==='miles',id='crew-'+(mi?r.scope+'-':'')+r.id;if(r.deleted)s('docs').delete(id);else s('docs').put({...r.data,id,kind:mi?'crewmi':'crew',who:r.scope,u:tock()},id);return}
 const id=r.id,b=await g('base',id),d=await g('docs',id),dirty=await g('dirty',id);if(b&&b.rev>=r.rev)return;const base={rev:r.rev,data:r.data,deleted:r.deleted,kind:r.kind};
 if(!dirty){s('base').put(base,id);if(r.deleted)s('docs').delete(id);else if(!same(strip(d),{...r.data,id}))s('docs').put({...r.data,id,u:tock()},id);return}
 s('base').put(base,id);
 if(!d){if(r.deleted)s('dirty').delete(id);else{s('docs').put({...r.data,id,u:tock()},id);s('dirty').delete(id);tell(who(r.updated_by)+' changed something you deleted, so it was kept.')}return}
 if(r.deleted){tell(who(r.updated_by)+' deleted something you changed, so your copy was kept.');return}
 const o={...merge(b?.data,d,r.data,who(r.updated_by)),id};if(same(o,{...r.data,id}))s('dirty').delete(id);if(!same(o,strip(d)))s('docs').put({...o,u:tock()},id)});
-const pull=async()=>{for(;;){const cur=await run('readonly',(s,g)=>g('meta','cursor'))||0;const{data,error}=await sb.from('docs').select('scope,id,kind,data,deleted,rev,updated_by').gt('rev',cur).order('rev').limit(500);bad(error);for(const r of data)await take(r);await run('readwrite',s=>{s('meta').put(data.length?data[data.length-1].rev:cur,'cursor')});if(data.length)soon();if(data.length<500)break}};
+const pull=async()=>{if(await run('readonly',(s,g)=>g('meta','miles'))!==1){const{data,error}=await sb.from('docs').select('scope,id,kind,data,deleted,rev,updated_by').eq('kind','miles').limit(1000);bad(error);for(const r of data)await take(r);await run('readwrite',s=>{s('meta').put(1,'miles')})}for(;;){const cur=await run('readonly',(s,g)=>g('meta','cursor'))||0;const{data,error}=await sb.from('docs').select('scope,id,kind,data,deleted,rev,updated_by').gt('rev',cur).order('rev').limit(500);bad(error);for(const r of data)await take(r);await run('readwrite',s=>{s('meta').put(data.length?data[data.length-1].rev:cur,'cursor')});if(data.length)soon();if(data.length<500)break}};
 const send=async id=>{for(let n=0;n<6;n++){const[d,b]=await run('readonly',async(s,g)=>[await g('docs',id),await g('base',id)]);const kind=d?.kind||b?.kind;if(!kind||(!d&&(!b||b.deleted)))return run('readwrite',async(s,g)=>{if(!await g('docs',id))s('dirty').delete(id)});
 const body=d?(({id:_,...o})=>o)(strip(d)):{};const{data:r,error}=await sb.rpc('save_doc',{p_id:id,p_kind:kind,p_data:body,p_base:b?.rev||0,p_deleted:!d});bad(error);
 if(r.ok)return run('readwrite',async(s,g)=>{const now=await g('docs',id);s('base').put({rev:r.rev,data:d?body:b?.data,deleted:!d,kind},id);if(d?now&&same(strip(now),strip(d)):!now)s('dirty').delete(id)});
