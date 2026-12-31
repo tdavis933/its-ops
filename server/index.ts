@@ -16,15 +16,16 @@ Deno.serve(async (req) => {
       if (!a.ok) return out({ error: 'Sign in again.' }, 401);
       if (!(await rpc('report_admin', { p_user: (await a.json()).id }))) return out({ error: 'Only admins can see payroll.' }, 403);
     }
-    const back = cron ? -1 : Math.max(-26, Math.min(0, Math.trunc(Number(body.back) || 0)));
+    const test = !!cron && body.test === true, back = test ? 0 : cron ? -1 : Math.max(-26, Math.min(0, Math.trunc(Number(body.back) || 0)));
     const set = await rpc('report_settings', {}), p = period(set.anchor, set.today, back), x = await rpc('payroll_input', { p_from: p.from, p_to: p.to }), r = build(x, p, set.today);
+    if (set.only_to) x.emails = [set.only_to];
     const ready = !!Deno.env.get('RESEND_API_KEY') && !!set.sender;
     if (!cron && body.action !== 'send') return out({ ...r, ...p, ready, to: x.emails, last: set.last });
-    key = cron ? `payroll-${p.monday}` : `payroll-${p.monday}-${Date.now()}`;
+    key = test ? `payroll-test-${Date.now()}` : cron ? `payroll-${p.monday}` : `payroll-${p.monday}-${Date.now()}`;
     if (!ready) { if (cron) await rpc('report_done', { p_key: key, p_error: 'Email is not set up yet' }); return out({ error: 'Email is not set up yet.' }, 503); }
     if (!x.emails.length) throw new Error('Nobody to send to');
     if (!(await rpc('report_claim', { p_key: key }))) return out({ ok: true, already: true });
-    const m = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${Deno.env.get('RESEND_API_KEY')}`, 'Content-Type': 'application/json', 'Idempotency-Key': key }, body: JSON.stringify({ from: set.sender, to: x.emails, subject: r.subject, html: r.html, text: r.text }) });
+    const m = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${Deno.env.get('RESEND_API_KEY')}`, 'Content-Type': 'application/json', 'Idempotency-Key': key }, body: JSON.stringify({ from: set.sender, to: x.emails, subject: (test ? 'Test: ' : '') + r.subject, html: r.html, text: r.text }) });
     const said = await m.text();
     await rpc('report_done', { p_key: key, p_error: m.ok ? null : `${m.status} ${said}`.slice(0, 400) });
     return m.ok ? out({ ok: true, to: x.emails }) : out({ error: 'The email service refused it. Ask Claude to check the report log.' }, 502);
