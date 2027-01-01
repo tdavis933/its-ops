@@ -2,7 +2,7 @@
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const layout = text => {
   const l = String(text).split('\n'), font = 'font-family:Arial,Helvetica,sans-serif;color:#1b2632;';
-  return `<div style="${font}font-size:16px;line-height:1.5;max-width:640px;margin:0 auto;padding:16px">` + l.map((x, i) => {
+  return `<div style="${font}font-size:16px;line-height:1.5;max-width:640px;margin:0 auto;padding:16px"><img src="https://tdavis933.github.io/its-ops/logo-email.png" width="220" alt="Intelligent Technology Solutions" style="display:block;border:0;margin:0 0 14px -10px">` + l.map((x, i) => {
     if (!x.trim()) return '';
     if (i === 0) return `<h1 style="font-size:21px;line-height:1.3;margin:0 0 10px">${esc(x)}</h1>`;
     if (/^[A-Z][A-Z ]{3,}$/.test(x)) return `<h2 style="font-size:14px;letter-spacing:.04em;margin:24px 0 6px;padding-bottom:5px;border-bottom:2px solid #1d5fc4;color:#1d5fc4">${esc(x)}</h2>`;
